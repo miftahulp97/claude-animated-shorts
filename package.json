@@ -16,7 +16,9 @@
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "remotion": "4.0.548",
-    "three": "0.171.0"
+    "three": "0.171.0",
+    "@react-three/postprocessing": "^3.0.4",
+    "postprocessing": "^6.37.8"
   },
   "devDependencies": {
     "@remotion/cli": "4.0.548",
