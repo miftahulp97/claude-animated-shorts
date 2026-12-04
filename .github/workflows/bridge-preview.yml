@@ -1,0 +1,49 @@
+name: Bridge visual smoke test
+
+on:
+  push:
+    branches: ["feat/chatgpt-remotion-bootstrap"]
+    paths:
+      - "src/videos/bridge/**"
+      - "src/Root.tsx"
+      - "package.json"
+      - ".github/workflows/bridge-preview.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bridge-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  render-still:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Render Bridge frame
+        run: |
+          mkdir -p out
+          npx remotion still src/index.ts BridgeShort out/bridge-frame.png \
+            --frame=250 --scale=0.25 --gl=angle
+
+      - name: Upload preview frame
+        uses: actions/upload-artifact@v4
+        with:
+          name: bridge-visual-smoke-test
+          path: out/bridge-frame.png
+          if-no-files-found: error
+          retention-days: 7
