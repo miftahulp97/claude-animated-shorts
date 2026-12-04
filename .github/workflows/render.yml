@@ -1,0 +1,99 @@
+name: Render animated short
+
+on:
+  workflow_dispatch:
+    inputs:
+      composition:
+        description: Remotion composition ID
+        required: true
+        default: BridgeShort
+        type: string
+      output_name:
+        description: Output MP4 filename (without extension)
+        required: true
+        default: episode-001
+        type: string
+      narration:
+        description: Generate English narration and original soundtrack (requires ElevenLabs secrets)
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+
+      - name: Install system audio tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Install Node dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Install audio dependencies
+        run: pip install -r production/audio-engine/requirements.txt
+
+      - name: Generate English voice-over and mix
+        if: ${{ inputs.narration }}
+        env:
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+        run: |
+          if [ -z "$ELEVENLABS_API_KEY" ] || [ -z "$ELEVENLABS_VOICE_ID" ]; then
+            echo "::error::Add ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID to repository Actions secrets, or disable narration."
+            exit 1
+          fi
+          node production/scripts/generate_voice.mjs production/episodes/episode-001/voiceover.txt
+          mkdir -p production/voice public/bridge
+          ffmpeg -y -i production/voice/voice.mp3 -ar 48000 -ac 1 -c:a pcm_s16le production/voice/voice.wav
+          (cd production/audio-engine && python mix.py)
+          cp production/audio-engine/mix.wav public/bridge/mix.wav
+          cp production/voice/words.json public/bridge/words.json
+
+      - name: Prepare output
+        run: mkdir -p out
+
+      - name: Render 2K vertical video
+        env:
+          COMPOSITION_ID: ${{ inputs.composition }}
+          OUTPUT_NAME: ${{ inputs.output_name }}
+          NARRATION: ${{ inputs.narration }}
+        run: |
+          if [ "$NARRATION" = "true" ]; then
+            PROPS='{"audio":true}'
+          else
+            PROPS='{}'
+          fi
+          npx remotion render src/index.ts "$COMPOSITION_ID" "out/$OUTPUT_NAME.mp4" \
+            --codec=h264 --crf=18 --scale=1 --concurrency=2 --gl=swangle --props="$PROPS"
+
+      - name: Upload rendered MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.output_name }}-2k
+          path: out/${{ inputs.output_name }}.mp4
+          if-no-files-found: error
+          retention-days: 7

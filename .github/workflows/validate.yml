@@ -1,0 +1,42 @@
+name: Validate Remotion project
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: JavaScript syntax check
+        run: node --check production/scripts/generate_voice.mjs
+
+      - name: Python syntax check
+        run: python -m compileall -q production/audio-engine
+
+      - name: TypeScript check
+        run: npm run typecheck
+
+      - name: List Remotion compositions
+        run: npm run compositions

@@ -1,0 +1,12 @@
+node_modules/
+out/
+.cache/
+.tmp/
+.DS_Store
+*.log
+.env
+.env.*
+!.env.example
+production/voice/*.wav
+production/voice/*.mp3
+production/renders/
