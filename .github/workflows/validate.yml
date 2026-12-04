@@ -29,6 +29,12 @@ jobs:
       - name: Install dependencies
         run: npm install --no-audit --no-fund
 
+      - name: JavaScript syntax check
+        run: node --check production/scripts/generate_voice.mjs
+
+      - name: Python syntax check
+        run: python -m compileall -q production/audio-engine
+
       - name: TypeScript check
         run: npm run typecheck
 
