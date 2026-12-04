@@ -41,7 +41,7 @@ let wordStart = null;
 let wordEnd = null;
 for (let i = 0; i < chars.length; i++) {
   const ch = chars[i];
-  if (/\\s/.test(ch)) {
+  if (/\s/.test(ch)) {
     if (current.trim() && wordStart !== null) words.push({ word: current, s: wordStart, e: wordEnd });
     current = "";
     wordStart = null;
@@ -53,5 +53,5 @@ for (let i = 0; i < chars.length; i++) {
   wordEnd = Number(ends[i]);
 }
 if (current.trim() && wordStart !== null) words.push({ word: current, s: wordStart, e: wordEnd });
-await fs.writeFile(path.join(voiceDir, "words.json"), JSON.stringify(words, null, 2) + "\\n");
+await fs.writeFile(path.join(voiceDir, "words.json"), JSON.stringify(words, null, 2) + "\n");
 console.log(`Generated ${words.length} word cues. Audio: production/voice/voice.mp3`);
