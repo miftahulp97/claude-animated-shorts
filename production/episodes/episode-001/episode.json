@@ -1,0 +1,23 @@
+{
+  "episodeId": "episode-001",
+  "language": "en",
+  "fps": 30,
+  "resolution": { "width": 1440, "height": 2560 },
+  "narration": {
+    "file": "voice.wav",
+    "sampleRate": 48000,
+    "words": "words.json"
+  },
+  "shots": [
+    {
+      "id": "shot-001",
+      "startFrame": 0,
+      "durationInFrames": 150,
+      "visualPrompt": "Describe the action, environment, subject and camera movement."
+    }
+  ],
+  "audio": [
+    { "type": "music", "file": "music.wav", "startFrame": 0, "volume": 0.22 },
+    { "type": "sfx", "file": "sfx/impact.wav", "startFrame": 72, "volume": 0.7 }
+  ]
+}
