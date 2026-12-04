@@ -1,0 +1,59 @@
+name: Render animated short
+
+on:
+  workflow_dispatch:
+    inputs:
+      composition:
+        description: Remotion composition ID
+        required: true
+        default: AIShort
+        type: string
+      output_name:
+        description: Output MP4 filename (without extension)
+        required: true
+        default: episode-001
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          package-manager-cache: false
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Prepare output
+        run: mkdir -p out
+
+      - name: Render 2K vertical video
+        env:
+          COMPOSITION_ID: ${{ inputs.composition }}
+          OUTPUT_NAME: ${{ inputs.output_name }}
+        run: |
+          npx remotion render src/index.ts "$COMPOSITION_ID" "out/$OUTPUT_NAME.mp4" \
+            --codec=h264 --crf=18 --scale=1 --concurrency=2 --gl=angle
+
+      - name: Upload rendered MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.output_name }}-2k
+          path: out/${{ inputs.output_name }}.mp4
+          if-no-files-found: error
+          retention-days: 7
